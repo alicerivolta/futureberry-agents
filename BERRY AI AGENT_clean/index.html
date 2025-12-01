@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Berry - AI Agent di Futureberry</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .logo-container {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+        }
+
+        .logo-container img {
+            height: 60px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .logo-container img:hover {
+            transform: scale(1.05);
+        }
+
+        .login-container {
+            background: white;
+            border-radius: 24px;
+            padding: 50px 60px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin-top: 120px;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .login-header h1 {
+            font-size: 32px;
+            color: #1a1a1a;
+            margin-bottom: 10px;
+        }
+
+        .login-header h1 .highlight {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 8px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+            background: #f9f9f9;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+        }
+
+        .form-group input::placeholder {
+            color: #999;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .divider {
+            text-align: center;
+            margin: 30px 0;
+            position: relative;
+        }
+
+        .divider::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            width: 100%;
+            height: 1px;
+            background: #e0e0e0;
+        }
+
+        .divider span {
+            background: white;
+            padding: 0 15px;
+            position: relative;
+            color: #999;
+            font-size: 14px;
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+
+        .btn-secondary:hover {
+            background: #f0f0f0;
+            transform: translateY(-2px);
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c33;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            display: none;
+        }
+
+        @media (max-width: 600px) {
+            .login-container {
+                padding: 40px 30px;
+            }
+
+            .logo-container {
+                top: 20px;
+                left: 20px;
+            }
+
+            .logo-container img {
+                height: 45px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="logo-container">
+        <a href="https://www.futureberry.com" target="_blank">
+            <img src="FBY.png" alt="Futureberry Logo">
+        </a>
+    </div>
+
+    <div class="login-container">
+        <div class="login-header">
+            <h1>Scopri Berry,<br>l'AI Agent di <span class="highlight">Futureberry!</span></h1>
+        </div>
+
+        <div id="errorMessage" class="error-message"></div>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" placeholder="nome@futureberry.com" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" placeholder="Inserisci la tua password" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Accedi con Email</button>
+        </form>
+
+        <div class="divider">
+            <span>oppure</span>
+        </div>
+
+        <button onclick="guestLogin()" class="btn btn-secondary">Accedi come Ospite</button>
+    </div>
+
+    <script>
+        // Lista delle credenziali autorizzate (hash per sicurezza in produzione)
+        const authorizedUsers = [
+            { email: 'daniele.larosa@futureberry.com', password: 'FBY2025!berry' },
+            { email: 'vincenzo.giorgione@futureberry.com', password: 'FBY2025!berry' },
+            { email: 'argentina.giusti@futureberry.com', password: 'FBY2025!berry' },
+            { email: 'alice.rivolta@futureberry.com', password: 'FBY2025!berry' },
+            { email: 'eleonora.ingannamorte@futureberry.com', password: 'FBY2025!berry' },
+            { email: 'massimo.gennarelli@futureberry.com', password: 'FBY2025!berry' },
+            { email: 'michele.bianchi@futureberry.com', password: 'FBY2025!berry' },
+            { email: 'chiara.forzatti@futureberry.com', password: 'FBY2025!berry' },
+            { email: 'benedetta.roiati@futureberry.com', password: 'FBY2025!berry' },
+            { email: 'dino.torrisi@futureberry.com', password: 'FBY2025!berry' },
+            { email: 'michela.chignoli@futureberry.com', password: 'FBY2025!berry' },
+            { email: 'stefano.bracchi@futureberry.com', password: 'FBY2025!berry' },
+            { email: 'jacopo.musicco@futureberry.com', password: 'FBY2025!berry' },
+            { email: 'xheni.gavoci@futureberry.com', password: 'FBY2025!berry' },
+            { email: 'giulia.barbera@futureberry.com', password: 'FBY2025!berry' }
+        ];
+
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value.toLowerCase().trim();
+            const password = document.getElementById('password').value;
+            const errorMessage = document.getElementById('errorMessage');
+
+            // Verifica credenziali
+            const user = authorizedUsers.find(u => u.email === email && u.password === password);
+
+            if (user) {
+                // Login riuscito - salva sessione e reindirizza
+                sessionStorage.setItem('userType', 'internal');
+                sessionStorage.setItem('userEmail', email);
+                window.location.href = 'dashboard_int.html';
+            } else {
+                // Login fallito
+                errorMessage.textContent = 'Credenziali non valide. Verifica email e password.';
+                errorMessage.style.display = 'block';
+                
+                setTimeout(() => {
+                    errorMessage.style.display = 'none';
+                }, 4000);
+            }
+        });
+
+        function guestLogin() {
+            sessionStorage.setItem('userType', 'guest');
+            window.location.href = 'dashboard_ext.html';
+        }
+
+        // Nascondi messaggio di errore quando l'utente inizia a digitare
+        document.getElementById('email').addEventListener('input', function() {
+            document.getElementById('errorMessage').style.display = 'none';
+        });
+
+        document.getElementById('password').addEventListener('input', function() {
+            document.getElementById('errorMessage').style.display = 'none';
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+[build]
+  command = ""
+  functions = "netlify/functions"
+  publish = "."
+
+[[redirects]]
+  from = "/api/berry-ext"
+  to = "/.netlify/functions/berry-ext"
+  status = 200
+
+[[redirects]]
+  from = "/api/berry-int"
+  to = "/.netlify/functions/berry-int"
+  status = 200

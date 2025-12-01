@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Berry INT – Assistente Interno Futureberry</title>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            background: white;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto;
+        }
+
+        /* BARRA IN ALTO FISSA – GRADIENTE BLU → VIOLA */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0; right: 0;
+            height: 65px;
+            background: linear-gradient(135deg, #1e3a8a, #7c3aed);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            z-index: 1000;
+        }
+
+        .header img {
+            height: 42px;
+        }
+
+        .exit-btn {
+            background: white;
+            color: #1e3a8a;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* AREA DEI MESSAGGI */
+        .messages-container {
+            position: absolute;
+            top: 65px;
+            bottom: 80px;
+            left: 0; right: 0;
+
+            overflow-y: auto;
+            padding: 24px 20px;
+
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* MESSAGGI */
+        .msg-row {
+            width: 100%;
+            display: flex;
+        }
+
+        .msg-row.user {
+            justify-content: flex-end;
+        }
+
+        .bubble {
+            max-width: 70%;
+            padding: 14px 18px;
+            border-radius: 16px;
+            line-height: 1.45;
+            font-size: 15px;
+        }
+
+        .bubble.user {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .bubble.bot {
+            background: #f3f3f3;
+            border: 1px solid #e6e6e6;
+            color: #333;
+        }
+
+        /* INPUT BAR IN BASSO */
+        .input-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0; right: 0;
+            height: 80px;
+            background: white;
+            border-top: 1px solid #ddd;
+
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 20px;
+        }
+
+        .input-bar input {
+            flex: 1;
+            padding: 14px 18px;
+            font-size: 15px;
+            border-radius: 16px;
+            border: 2px solid #e4e4e4;
+        }
+
+        .send-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+
+            background: #3b82f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .send-btn svg {
+            width: 24px;
+            fill: white;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- BARRA FISSA -->
+    <div class="header">
+        <img src="FBY.png" alt="Futureberry Logo" />
+        <button class="exit-btn" onclick="logout()">Esci</button>
+    </div>
+
+    <!-- CHAT SCORREVOLE -->
+    <div class="messages-container" id="messages">
+        <div class="msg-row">
+            <div class="bubble bot">Ciao! Sono Berry. Come posso aiutarti oggi?</div>
+        </div>
+    </div>
+
+    <!-- INPUT -->
+    <div class="input-bar">
+        <input id="messageInput" placeholder="Scrivi il tuo messaggio..." />
+        <button class="send-btn" onclick="sendMessage()">
+            <svg viewBox="0 0 24 24">
+                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+            </svg>
+        </button>
+    </div>
+
+
+<script>
+/* LOGIN CHECK */
+window.onload = function () {
+    const email = sessionStorage.getItem("userEmail");
+    if (!email) window.location.href = "index.html";
+    loadChat();
+};
+
+/* CHAT MEMORY */
+let history = [];
+
+function saveChat() {
+    localStorage.setItem("berry_int_chat", JSON.stringify(history));
+}
+
+function loadChat() {
+    const saved = localStorage.getItem("berry_int_chat");
+    if (!saved) return;
+    history = JSON.parse(saved);
+    history.forEach(m => renderMsg(m.content, m.role === "user"));
+}
+
+/* RENDER MESSAGE */
+function renderMsg(text, isUser) {
+    const messages = document.getElementById("messages");
+    const row = document.createElement("div");
+
+    row.className = "msg-row" + (isUser ? " user" : "");
+
+    row.innerHTML = `
+        <div class="bubble ${isUser ? "user" : "bot"}">${escapeHtml(text)}</div>
+    `;
+
+    messages.appendChild(row);
+    messages.scrollTop = messages.scrollHeight;
+}
+
+function escapeHtml(t) {
+    const d = document.createElement("div");
+    d.textContent = t;
+    return d.innerHTML;
+}
+
+function logout() {
+    sessionStorage.clear();
+    window.location.href = "index.html";
+}
+
+/* SEND MESSAGE */
+async function sendMessage() {
+    const input = document.getElementById("messageInput");
+    const msg = input.value.trim();
+    if (!msg) return;
+
+    input.value = "";
+    renderMsg(msg, true);
+
+    history.push({ role: "user", content: msg });
+    saveChat();
+
+    try {
+        const r = await fetch("/api/berry-int", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: msg })
+        });
+
+        const data = await r.json();
+        const reply = data.output || data.response || "Errore.";
+
+        renderMsg(reply, false);
+
+        history.push({ role: "assistant", content: reply });
+        saveChat();
+
+    } catch (e) {
+        renderMsg("Errore di comunicazione.", false);
+    }
+}
+
+document.getElementById("messageInput")
+    .addEventListener("keypress", e => {
+        if (e.key === "Enter") sendMessage();
+    });
+</script>
+
+</body>
+</html>
